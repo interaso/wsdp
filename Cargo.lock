@@ -2070,6 +2070,7 @@ dependencies = [
  "jiff",
  "mime",
  "quick-xml",
+ "regex",
  "reqwest",
  "roxmltree",
  "rust_decimal",

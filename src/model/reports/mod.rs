@@ -110,6 +110,8 @@ mod binary;
 pub mod definition_points;
 #[cfg(test)]
 mod fixtures;
+/// Normalized legacy-address presentation helpers.
+pub mod legacy_address;
 /// Shared legacy report models.
 pub mod legacy_base;
 /// Legacy ownership-overview and rights-record models.

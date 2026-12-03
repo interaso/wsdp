@@ -113,6 +113,7 @@ Applications may apply bounded backoff to idempotent searches, code lists, and s
 
 - Unknown dynamic codes and future protocol values use raw-preserving `Other` variants. Unknown coded and legacy name-only relations both have `is_ownership() == None`.
 - `ServiceError::message_code()` exposes typed known codes, including combined formatted/XML rejections 527 and 538. Unknown codes remain `MessageCode::Other(String)` with untouched text; `code()` retains the string-based compatibility accessor.
+- `AddressGroup::normalized_parts()` provides an opt-in trimmed legacy-address view with street/house-number formatting and heuristic postal/municipality splitting. Raw values remain unchanged, no fields are required, and no country or numeric-ID policy is imposed.
 - Monthly price ZIPs are processed in memory without filesystem extraction.
 - Cadastral-map, collection-document, and geometric-plan helpers require the `%PDF-` signature and return untouched bytes and metadata.
 - Free accounts require their file/purpose fields. Verifying accounts require their verification fields and are restricted to eligible PDF outputs.

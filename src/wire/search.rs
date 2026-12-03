@@ -8,17 +8,16 @@ use super::soap::{
 };
 use crate::client::Operation;
 use crate::error::{Error, Result};
+use crate::model::search::ShortPersonalIdentifier;
 use crate::model::search::{
     self, AddressNumberKind, AuthorizedSubject, Building, BuildingAttachment, BuildingIdentity,
     BuildingLocation, BuildingRight, BuildingRightIdentity, BuildingRightPurpose,
-    BuildingRightSelector, BuildingSearchSelector, CadastralAreaReference, CollectionDocument,
-    GeometricPlan, MunicipalityPartReference, Ownership, OwnershipTarget, Parcel, ParcelIdentity,
-    ParcelKind, ParcelNumberingKind, ParcelSearchSelector, Proceeding, ProceedingSearchSelector,
-    SearchRequest as Request, SearchResponse as Response, SearchResult, SubjectBase, SubjectKind,
-    SubjectSearchSelector, Unit, UnitSearchSelector, XmlDate, YesNo, trim_xml_whitespace,
-    unsigned_integer_digits,
+    BuildingRightSelector, BuildingSearchSelector, CollectionDocument, GeometricPlan,
+    MunicipalityPartReference, Parcel, ParcelIdentity, ParcelKind, ParcelNumberingKind,
+    ParcelSearchSelector, Proceeding, ProceedingSearchSelector, SearchRequest as Request,
+    SearchResponse as Response, SearchResult, SubjectBase, SubjectKind, SubjectSearchSelector,
+    Unit, UnitSearchSelector, XmlDate, YesNo, trim_xml_whitespace, unsigned_integer_digits,
 };
-use crate::model::search::{FractionComponent, ShortPersonalIdentifier};
 use crate::model::{ServiceKind, XmlDateTime};
 
 const SEARCH_NS: &str = "urn:cz:gov:cuzk:iskn:types:wsdp:vyhledat:3.1";
@@ -385,15 +384,6 @@ fn parse_text<T: std::str::FromStr>(value: String, name: &str) -> Result<T> {
         .map_err(|_| Error::invalid_response(format!("XML element {name} has an invalid value")))
 }
 
-fn parse_node<T: std::str::FromStr>(node: Node<'_, '_>, name: &str) -> Result<T> {
-    if is_nil(node) {
-        return Err(Error::invalid_response(format!(
-            "required XML element {name} is nil"
-        )));
-    }
-    parse_text(simple_content(node, name)?, name)
-}
-
 fn parse_unsigned_number<T>(value: &str, name: &str, minimum: T, maximum: T) -> Result<T>
 where
     T: std::str::FromStr + PartialOrd,
@@ -460,14 +450,6 @@ fn reject_nil(node: Node<'_, '_>, name: &str) -> Result<()> {
         )));
     }
     Ok(())
-}
-
-pub(crate) fn decode_cadastral_area(node: Node<'_, '_>) -> Result<CadastralAreaReference> {
-    reject_nil(node, "katastralniUzemi")?;
-    Ok(CadastralAreaReference {
-        code: optional_parse(node, COMMON_NS, "kod")?,
-        name: optional_text(node, COMMON_NS, "nazev")?,
-    })
 }
 
 fn decode_municipality_part(node: Node<'_, '_>) -> Result<MunicipalityPartReference> {
@@ -734,49 +716,6 @@ fn decode_geometric_plan(node: Node<'_, '_>) -> Result<GeometricPlan> {
         proceeding: decode_proceeding(required_child(node, COMMON_NS, "rizeniPGP")?)?,
         change_proposal_number: optional_text(node, COMMON_NS, "cisloNavrhuZmenyKM")?,
         confirmed_on: optional_parse::<XmlDate>(node, COMMON_NS, "datumPotvrzeniGP")?,
-    })
-}
-
-pub(crate) fn decode_ownership(node: Node<'_, '_>) -> Result<Ownership> {
-    reject_nil(node, "vlastnictvi")?;
-    let subject = child(node, COMMON_NS, "osId")?;
-    let parcel = child(node, COMMON_NS, "parcelaId")?;
-    let building = child(node, COMMON_NS, "budovaId")?;
-    let unit = child(node, COMMON_NS, "jednotkaId")?;
-    let building_right = child(node, COMMON_NS, "pravoStavbyId")?;
-    let target = match (subject, parcel, building, unit, building_right) {
-        (Some(value), None, None, None, None) => {
-            OwnershipTarget::Subject(parse_node(value, "osId")?)
-        }
-        (None, Some(value), None, None, None) => {
-            OwnershipTarget::Parcel(parse_node(value, "parcelaId")?)
-        }
-        (None, None, Some(value), None, None) => {
-            OwnershipTarget::Building(parse_node(value, "budovaId")?)
-        }
-        (None, None, None, Some(value), None) => {
-            OwnershipTarget::Unit(parse_node(value, "jednotkaId")?)
-        }
-        (None, None, None, None, Some(value)) => {
-            OwnershipTarget::BuildingRight(parse_node(value, "pravoStavbyId")?)
-        }
-        _ => {
-            return Err(Error::invalid_response(
-                "ownership must contain exactly one target choice",
-            ));
-        }
-    };
-    Ok(Ownership {
-        id: required_parse(node, COMMON_NS, "idVlastnictvi")?,
-        ownership_sheet_id: required_parse(node, COMMON_NS, "lvId")?,
-        share_numerator: required_parse::<FractionComponent>(node, COMMON_NS, "podilCitatel")?,
-        share_denominator: required_parse::<FractionComponent>(node, COMMON_NS, "podilJmenovatel")?,
-        legal_relation_code: required_text(node, COMMON_NS, "typPravnihoVztahuKod")?,
-        cadastral_area: required_parse(node, COMMON_NS, "katuzeKod")?,
-        ownership_sheet_number: required_unsigned_number(
-            node, COMMON_NS, "lvCislo", 1_u32, 999_999,
-        )?,
-        target,
     })
 }
 

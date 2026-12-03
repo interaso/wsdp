@@ -10,6 +10,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Opt-in legacy address normalization with street/house-number formatting, heuristic postal/municipality splitting, optional-field preservation, and redacted debugging.
 
+### Removed
+
+- The account-restricted `informace` operations `dejInfoOJednotce` and `dejNahledLV`, with their `Client::unit_overview`, `Client::ownership_sheet_preview`, `InformationRequest`/`InformationResponse` variants, request/response models, and wire decoding. The official WSDP 3.1 guide (effective 2026-05-04, see `SCHEMAS.md`) documents both functions as available only to statutory free users (“bezúplatní uživatelé”) and verifying persons, so they are outside this ordinary-paying-account client’s supported surface.
+- The remaining `dejMBRParcel` parcel bounding-box operation and the whole `informace` service surface: `Client::information`, `Client::parcel_bounding_boxes`, `InformationRequest`/`InformationResponse`, the parcel bounding-box and spatial/GML response models, and `ServiceKind::Information`. Coordinates come from WSDP rather than local computation, but bounding-box functionality is outside this focused library’s use cases. Every report family—including ownership-sheet and unit-information reports—and all searches remain available.
+
 ## [0.1.0] - 2026-11-20
 
 ### Added

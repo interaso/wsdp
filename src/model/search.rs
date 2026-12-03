@@ -7,8 +7,8 @@ use super::common::{
 pub(crate) use super::common::{trim_xml_whitespace, unsigned_integer_digits};
 use super::id::{
     BuildingId, BuildingRightId, CadastralAreaCode, CompanyId, DocumentId, MunicipalityPartCode,
-    OwnershipId, OwnershipSheetId, ParcelId, ParcelNumber, PersonalIdentifier, ProceedingId,
-    SubjectId, UnitId, WorkplaceCode,
+    OwnershipSheetId, ParcelId, ParcelNumber, PersonalIdentifier, ProceedingId, SubjectId, UnitId,
+    WorkplaceCode,
 };
 use crate::{Error, Result};
 
@@ -95,64 +95,6 @@ impl FromStr for BuildingTypeCode {
 
 #[cfg(feature = "serde")]
 impl<'de> serde::Deserialize<'de> for BuildingTypeCode {
-    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        let value = <String as serde::Deserialize>::deserialize(deserializer)?;
-        Self::new(value).map_err(serde::de::Error::custom)
-    }
-}
-
-/// A positive numerator or denominator of an ownership share.
-///
-/// The XSD permits 30 digits, so this deliberately does not use a machine integer.
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize))]
-#[cfg_attr(feature = "serde", serde(transparent))]
-pub struct FractionComponent(String);
-
-impl FractionComponent {
-    /// Validates a positive decimal integer of at most 30 digits.
-    pub fn new(value: impl Into<String>) -> Result<Self> {
-        let value = value.into();
-        let Some(digits) = positive_integer_digits(&value) else {
-            return Err(Error::invalid_input(
-                "fraction_component",
-                "expected a positive decimal integer with at most 30 digits",
-            ));
-        };
-        if digits.len() > 30 {
-            return Err(Error::invalid_input(
-                "fraction_component",
-                "expected a positive decimal integer with at most 30 digits",
-            ));
-        }
-        Ok(Self(value))
-    }
-
-    /// Returns the exact original integer text.
-    pub fn as_str(&self) -> &str {
-        &self.0
-    }
-}
-
-impl fmt::Display for FractionComponent {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str(self.as_str())
-    }
-}
-
-impl FromStr for FractionComponent {
-    type Err = Error;
-
-    fn from_str(value: &str) -> Result<Self> {
-        Self::new(value)
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for FractionComponent {
     fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
     where
         D: serde::Deserializer<'de>,
@@ -381,15 +323,6 @@ impl AddressNumberKind {
     }
 }
 
-/// A cadastral area with its optional code and display name.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct CadastralAreaReference {
-    /// Numeric cadastral-area code.
-    pub code: Option<CadastralAreaCode>,
-    /// Official display name.
-    pub name: Option<String>,
-}
-
 /// A municipality part with its code and display name.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MunicipalityPartReference {
@@ -462,7 +395,7 @@ pub struct BuildingRightIdentity {
     pub identifying_parcel: ParcelIdentity,
 }
 
-/// A complete parcel returned by search or LV preview (`ParcelaType`).
+/// A complete parcel returned by search (`ParcelaType`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Parcel {
     /// Internal parcel ID.
@@ -503,7 +436,7 @@ pub struct Parcel {
     pub building_right: Option<BuildingRightIdentity>,
 }
 
-/// A building returned by search, unit overview, or LV preview (`StavbaType`).
+/// A building returned by search (`StavbaType`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Building {
     /// Internal building ID.
@@ -556,7 +489,7 @@ pub struct BuildingRightPurpose {
     pub name: String,
 }
 
-/// A building right returned by search or LV preview (`PravoStavbyType`).
+/// A building right returned by search (`PravoStavbyType`).
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct BuildingRight {
     /// Internal building-right ID.
@@ -692,42 +625,6 @@ pub struct GeometricPlan {
     pub change_proposal_number: Option<String>,
     /// Confirmation date, when supplied.
     pub confirmed_on: Option<XmlDate>,
-}
-
-/// The object or subject targeted by an ownership record.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum OwnershipTarget {
-    /// An authorized subject.
-    Subject(SubjectId),
-    /// A parcel in additional co-ownership.
-    Parcel(ParcelId),
-    /// A building in additional co-ownership.
-    Building(BuildingId),
-    /// A unit in additional co-ownership.
-    Unit(UnitId),
-    /// A building right in additional co-ownership.
-    BuildingRight(BuildingRightId),
-}
-
-/// An ownership record returned by information operations (`VlastnictviType`).
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Ownership {
-    /// Internal ownership-record ID.
-    pub id: OwnershipId,
-    /// Ownership-sheet ID.
-    pub ownership_sheet_id: OwnershipSheetId,
-    /// Exact share numerator, supporting all 30 XSD digits.
-    pub share_numerator: FractionComponent,
-    /// Exact share denominator, supporting all 30 XSD digits.
-    pub share_denominator: FractionComponent,
-    /// Dynamic legal-relation code, preserved lexically.
-    pub legal_relation_code: String,
-    /// Cadastral-area code.
-    pub cadastral_area: CadastralAreaCode,
-    /// Ownership-sheet number.
-    pub ownership_sheet_number: u32,
-    /// Subject or object selected by the XSD choice.
-    pub target: OwnershipTarget,
 }
 
 /// Parcel lookup by internal ID or natural key.
@@ -1498,12 +1395,6 @@ mod tests {
         assert!(BuildingTypeCode::new("+10").is_err());
         assert!(BuildingTypeCode::new(" +0 ").is_err());
         assert!(BuildingTypeCode::new("++1").is_err());
-
-        let raw = "123456789012345678901234567890";
-        let fraction = FractionComponent::new(format!(" \t+{raw}\r\n")).unwrap();
-        assert_eq!(fraction.as_str(), " \t+123456789012345678901234567890\r\n");
-        assert!(FractionComponent::new(" +1234567890123456789012345678901 ").is_err());
-        assert!(FractionComponent::new("+000").is_err());
     }
 
     #[cfg(feature = "serde")]
@@ -1512,9 +1403,6 @@ mod tests {
         let code: BuildingTypeCode = serde_json::from_str("\" +0009 \"").unwrap();
         assert_eq!(code.as_str(), " +0009 ");
         assert!(serde_json::from_str::<BuildingTypeCode>("\"10\"").is_err());
-        let component: FractionComponent = serde_json::from_str("\" +0001 \"").unwrap();
-        assert_eq!(component.as_str(), " +0001 ");
-        assert!(serde_json::from_str::<FractionComponent>("\"0\"").is_err());
     }
 
     #[test]

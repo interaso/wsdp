@@ -14,16 +14,13 @@ use crate::error::{Error, ReportStage, Result};
 use crate::model::{
     AuthorizedSubject, Building, BuildingRight, BuildingRightSearch, BuildingSearch,
     ChargeApproval, CodeListRequest, CodeListResult, CollectionDocument, CollectionDocumentSearch,
-    DownloadedReport, GenerateReport, GeometricPlan, GeometricPlanSearch, InformationRequest,
-    InformationResponse, NewPassword, OwnershipSheetPreviewRequest, OwnershipSheetPreviewResponse,
-    Parcel, ParcelBoundingBoxRequest, ParcelBoundingBoxResponse, ParcelSearch, Proceeding,
-    ProceedingSearch, ReportBatch, ReportFamily, ReportId, ReportMetadata, ReportVersionInfo,
-    Response, SearchRequest, SearchResponse, SearchResult, ServiceKind, ServiceStatus,
-    SubjectSearch, Unit, UnitOverviewRequest, UnitOverviewResponse, UnitSearch, WaitOptions,
-    XmlDateTime,
+    DownloadedReport, GenerateReport, GeometricPlan, GeometricPlanSearch, NewPassword, Parcel,
+    ParcelSearch, Proceeding, ProceedingSearch, ReportBatch, ReportFamily, ReportId,
+    ReportMetadata, ReportVersionInfo, Response, SearchRequest, SearchResponse, SearchResult,
+    ServiceKind, ServiceStatus, SubjectSearch, Unit, UnitSearch, WaitOptions, XmlDateTime,
 };
 use crate::wire::soap::{self, XmlLimits, XmlResult};
-use crate::wire::{account, code_list, information, mtom, report, search};
+use crate::wire::{account, code_list, mtom, report, search};
 
 const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
@@ -331,64 +328,6 @@ impl Client {
         map_operation_response(response, |value| match value {
             SearchResponse::GeometricPlans(result) => Ok(result),
             _ => Err(Error::invalid_response("unexpected geometric-plan result")),
-        })
-    }
-
-    /// Executes one of the three lightweight information operations.
-    pub async fn information(
-        &self,
-        request: InformationRequest,
-    ) -> Result<Response<InformationResponse>> {
-        let operation = information::operation(&request);
-        self.execute(
-            &operation,
-            |writer| information::write_request(writer, &request),
-            |node| information::decode_response(&request, node),
-        )
-        .await
-    }
-
-    /// Returns parcel bounding boxes with explicit S-JTSK Y/X ordering.
-    pub async fn parcel_bounding_boxes(
-        &self,
-        request: ParcelBoundingBoxRequest,
-    ) -> Result<Response<ParcelBoundingBoxResponse>> {
-        let response = self
-            .information(InformationRequest::ParcelBoundingBoxes(request))
-            .await?;
-        map_operation_response(response, |value| match value {
-            InformationResponse::ParcelBoundingBoxes(result) => Ok(result),
-            _ => Err(Error::invalid_response("unexpected MBR information result")),
-        })
-    }
-
-    /// Returns current unit information when the account is eligible.
-    pub async fn unit_overview(
-        &self,
-        request: UnitOverviewRequest,
-    ) -> Result<Response<UnitOverviewResponse>> {
-        let response = self
-            .information(InformationRequest::UnitOverview(request))
-            .await?;
-        map_operation_response(response, |value| match value {
-            InformationResponse::UnitOverview(result) => Ok(*result),
-            _ => Err(Error::invalid_response(
-                "unexpected unit-information result",
-            )),
-        })
-    }
-
-    /// Returns the limited current LV preview when the account is eligible.
-    pub async fn ownership_sheet_preview(
-        &self,
-        request: OwnershipSheetPreviewRequest,
-    ) -> Result<Response<OwnershipSheetPreviewResponse>> {
-        let response = self
-            .information(InformationRequest::OwnershipSheetPreview(request))
-            .await?;
-        map_operation_response(response, |value| match value {
-            InformationResponse::OwnershipSheetPreview(result) => Ok(result),
-            _ => Err(Error::invalid_response("unexpected LV-preview result")),
         })
     }
 

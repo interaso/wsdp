@@ -5,9 +5,9 @@ mod report_matrix;
 
 use wsdp::{
     AccountContext, CadastralAreaFilter, ChargeApproval, Client, CodeListRequest, CodeListResult,
-    Credentials, Environment, GenerateReport, ParcelBoundingBoxRequest, ParcelId,
-    ParcelInfoRequest, ParcelSearch, ParcelSearchSelector, ParcelSelector, ReportFamily,
-    ReportFormat, ReportOptions, ReportVersion, ServiceKind, WaitOptions,
+    Credentials, Environment, GenerateReport, ParcelId, ParcelInfoRequest, ParcelSearch,
+    ParcelSearchSelector, ParcelSelector, ReportFamily, ReportFormat, ReportOptions, ReportVersion,
+    ServiceKind, WaitOptions,
 };
 
 fn trial_client() -> Option<Client> {
@@ -33,7 +33,6 @@ async fn service_status_for_every_family() {
     for service in [
         ServiceKind::CodeLists,
         ServiceKind::Search,
-        ServiceKind::Information,
         ServiceKind::Reports,
         ServiceKind::Account,
     ] {
@@ -81,7 +80,7 @@ async fn code_lists_and_legal_relation_metadata() {
 
 #[tokio::test]
 #[ignore = "contacts the shared official WSDP trial environment"]
-async fn parcel_lookup_and_bounding_box() {
+async fn parcel_lookup() {
     let Some(client) = trial_client() else {
         panic!("set WSDP_RUN_TRIAL_TESTS=1 and WSDP_TRIAL_USERNAME/PASSWORD");
     };
@@ -94,17 +93,6 @@ async fn parcel_lookup_and_bounding_box() {
         .await
         .expect("trial najdiParcelu");
     assert!(parcels.value.items.iter().any(|parcel| parcel.id == id));
-
-    let boxes = client
-        .parcel_bounding_boxes(ParcelBoundingBoxRequest::new(vec![id]).unwrap())
-        .await
-        .expect("trial dejMBRParcel");
-    assert!(
-        boxes
-            .value
-            .entries
-            .is_some_and(|entries| !entries.is_empty())
-    );
 }
 
 #[tokio::test]

@@ -7,7 +7,7 @@
 
 A high-level asynchronous Rust client for the Czech Real Estate Cadastre's official **ČÚZK WSDP 3.1** services.
 
-The crate covers code lists, object and subject searches, information views, and the complete asynchronous report lifecycle. It provides typed legacy and NTR 3.0 report models, exact decimal handling, bounded XML/ZIP decoding, and explicit approval before any potentially charged download.
+The crate covers code lists, object and subject searches, and the complete asynchronous report lifecycle. It provides typed legacy and NTR 3.0 report models, exact decimal handling, bounded XML/ZIP decoding, and explicit approval before any potentially charged download.
 
 > **Generation is free; the first download can charge.** Every report download requires explicit per-output `ChargeApproval`. Trial reports are free and use simulated prices.
 
@@ -17,7 +17,7 @@ The `reqwest`/rustls backend uses `aws-lc-rs`/`aws-lc-sys`, which builds bundled
 
 - Explicit **trial or production** environment selection; production is never implicit.
 - Async, cheaply cloneable `Client` with fixed HTTPS endpoints, TLS verification, and no redirects.
-- All **33 code-list operations**, **eight searches**, and three information-view operations.
+- All **33 code-list operations** and **eight searches**.
 - Every report-generation operation, including all four ownership-sheet selectors.
 - Typed models for all 13 versioned XML report families, monthly price ZIPs, and fixed-format PDF outputs.
 - Separate legacy LV 1.0 and NTR LV 3.0 models selected by the actual expanded XML root.
@@ -62,7 +62,9 @@ async fn example() -> wsdp::Result<()> {
 }
 ```
 
-Searches expose `Complete`, `Empty`, or `LimitExceeded`; no cursor or pagination is invented. Parcel MBR responses preserve the S-JTSK **Y, X** order and distinguish an envelope from a legitimate GML `Null`. Unit and LV information previews depend on account eligibility.
+Searches expose `Complete`, `Empty`, or `LimitExceeded`; no cursor or pagination is invented.
+
+The whole `informace` service is outside this focused library. The official WSDP 3.1 guide documents `dejInfoOJednotce` (unit information) and `dejNahledLV` (LV preview) as available only to statutory free users and verifying persons, and the `dejMBRParcel` bounding-box operation falls outside the library's use cases, so no `informace` operations or types are exposed.
 
 ## Report lifecycle and charging
 
@@ -105,7 +107,6 @@ Applications may apply bounded backoff to idempotent searches, code lists, and s
 | --- | --- |
 | `ciselnik` | All 33 code lists, filtering, update/history dates, and service status |
 | `vyhledat` | Parcel, building, unit, subject, building-right, proceeding, deed, and GP searches |
-| `informace` | Parcel MBR, unit overview, and LV preview |
 | `sestavy` | Every generation operation, lifecycle, XML/ZIP/PDF outputs, versions, and recovery |
 | `ucet` | Service status and explicit password change |
 

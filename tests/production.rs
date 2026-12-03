@@ -125,7 +125,6 @@ async fn parcel_and_building_xml_lifecycles_within_charge_caps()
         for service in [
             ServiceKind::CodeLists,
             ServiceKind::Search,
-            ServiceKind::Information,
             ServiceKind::Reports,
             ServiceKind::Account,
         ] {

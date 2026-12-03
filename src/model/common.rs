@@ -10,8 +10,6 @@ pub enum ServiceKind {
     CodeLists,
     /// Object and subject lookup (`vyhledat`).
     Search,
-    /// Lightweight information views (`informace`).
-    Information,
     /// Asynchronous reports (`sestavy`).
     Reports,
     /// Account operations (`ucet`).
@@ -23,7 +21,6 @@ impl ServiceKind {
         match self {
             Self::CodeLists => "ciselnik",
             Self::Search => "vyhledat",
-            Self::Information => "informace",
             Self::Reports => "sestavy",
             Self::Account => "ucet",
         }
@@ -33,7 +30,6 @@ impl ServiceKind {
         match self {
             Self::CodeLists => "urn:cz:gov:cuzk:iskn:types:wsdp:ciselnik:3.1",
             Self::Search => "urn:cz:gov:cuzk:iskn:types:wsdp:vyhledat:3.1",
-            Self::Information => "urn:cz:gov:cuzk:iskn:types:wsdp:informace:3.1",
             Self::Reports => "urn:cz:gov:cuzk:iskn:types:wsdp:sestavy:3.1",
             Self::Account => "urn:cz:gov:cuzk:iskn:types:wsdp:ucet:3.1",
         }
